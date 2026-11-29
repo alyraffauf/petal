@@ -16,7 +16,7 @@ func (m *terminal) renderReader(v screen) string {
 	w, h := max(1, v.Width), max(1, v.Height)
 	v.backlog = &m.readerBacklog
 	v.markdown = &m.readerMarkdown
-	rows := []string{petalMasthead(w, 0, "conversation", "reader", false, v.background)}
+	rows := []string{petalMasthead(w, 0, "conversation", "reader", false, v.background, v.limitedColor)}
 	if h >= 12 {
 		rows = append(rows, richBand("", w, petalText, v.background, false))
 	}

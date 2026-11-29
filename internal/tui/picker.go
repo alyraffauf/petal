@@ -29,7 +29,7 @@ import (
 type balances []routing.Quota
 type picker struct {
 	motion                                  centerMotion
-	monochrome                              bool
+	monochrome, limitedColor                bool
 	transcripts                             *transcriptSearch
 	legacyIndex                             bool
 	pointerPane, pointerRows, pointerDetail image.Rectangle
@@ -207,6 +207,7 @@ func (m *picker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	if profile, ok := msg.(tea.ColorProfileMsg); ok {
 		m.monochrome = profile.Profile <= colorprofile.ASCII
+		m.limitedColor = profile.Profile < colorprofile.TrueColor
 	}
 	if m.transcripts != nil {
 		switch msg.(type) {
@@ -455,7 +456,7 @@ func (m *picker) View() tea.View {
 		status = "resume"
 	}
 	if h >= 5 {
-		rows = []string{petalMasthead(w, 0, "control center", status, false, m.background)}
+		rows = []string{petalMasthead(w, 0, "control center", status, false, m.background, m.limitedColor)}
 	}
 	if h >= 8 {
 		rows = append(rows, blank())

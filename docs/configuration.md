@@ -62,7 +62,7 @@ Petal has built-in discovery and quota checks for Claude Code and Codex. To use 
 
 Petal discovers OpenCode on your path. Sign in with `opencode auth login`, then choose the OpenCode model by its display name in **new session** or run `petal acp opencode/default`. Petal launches `opencode acp`. The picker reads the selected model name from a temporary ACP connection. If the lookup fails, it shows **OpenCode default**. Petal has no built-in quota probe for OpenCode.
 
-Petal discovers Antigravity when `agy` is on your path. Sign in with `agy acp --login`, then select **Antigravity default** in **new session** or run `petal acp antigravity/default`. Petal launches `agy acp` with your Antigravity settings.
+Petal discovers Antigravity when `agy` is on your path. Sign in with `agy acp --login`, then select the model reported by Antigravity in **new session** or run `petal acp antigravity/default`. Petal launches `agy acp` with your Antigravity settings.
 
 For another harness, set the command to its ACP stdio entry point. For example, if your harness starts with `my-agent --acp`, configure it as follows.
 

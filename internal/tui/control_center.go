@@ -516,7 +516,7 @@ func (p *picker) centerView() tea.View {
 	}
 	w, h := max(1, p.width), max(1, p.height)
 	project := p.center.project
-	rows := []string{petalMasthead(w, p.motion.frame, "control center", petalLabel(project), p.workingTide(), p.background)}
+	rows := []string{petalMasthead(w, p.motion.frame, "control center", petalLabel(project), p.workingTide(), p.background, p.limitedColor)}
 	filtering := !p.center.inspect && (p.center.finding || p.search.Value() != "")
 	nodes := p.nodes()
 	index := p.selectedNode(nodes)
@@ -724,6 +724,12 @@ func (p *picker) nodeLine(n controlNode, width int, selected bool) string {
 	titleWidth := labelWidth - iconWidth
 	bg := p.background
 	span := func(text string, cols, offset int, fg string, bold bool) string {
+		if p.limitedColor {
+			if selected {
+				return "\x1b[7m" + richBand(text, cols, fg, bg, true) + "\x1b[27m"
+			}
+			return richBand(text, cols, fg, bg, bold)
+		}
 		progress := p.motion.arrival(n.id)
 		if !selected && progress < 0 {
 			return richBand(text, cols, fg, bg, bold)

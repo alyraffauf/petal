@@ -22,7 +22,7 @@ func snippetText(s string) string {
 func (p *picker) transcriptView() tea.View {
 	s := p.transcripts
 	w, h := max(1, p.width), max(1, p.height)
-	rows := []string{petalMasthead(w, 0, "transcripts", p.center.project, false, p.background)}
+	rows := []string{petalMasthead(w, 0, "transcripts", p.center.project, false, p.background, p.limitedColor)}
 	bodyEnd := h - navFooterHeight(h)
 	row := func(text, fg, bg string, bold bool) {
 		if len(rows) < bodyEnd {

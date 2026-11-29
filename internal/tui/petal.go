@@ -59,7 +59,7 @@ func canvasBackground(transparent bool) string {
 	return petalInk
 }
 
-func petalMasthead(w, frame int, title, status string, working bool, background string) string {
+func petalMasthead(w, frame int, title, status string, working bool, background string, limitedColor bool) string {
 	label := "  " + wordmark + "  " + title
 	lw := w * 31 / 100
 	rw := w - lw - w*53/100
@@ -71,6 +71,13 @@ func petalMasthead(w, frame int, title, status string, working bool, background 
 	left := ansi.Truncate(label, max(0, lw-1), "…")
 	right := ansi.Truncate(status, max(0, rw-2), "…")
 	right = strings.Repeat(" ", max(0, rw-ansi.StringWidth(right)-1)) + right
+	if limitedColor {
+		color := petalRose
+		if status == "needs input" {
+			color = petalAmber
+		}
+		return richBand(left, lw, petalText, background, true) + richBand("", w-lw-rw, petalText, background, false) + richBand(right, rw, color, background, false)
+	}
 	phase := float64(frame) * .07
 	statusColor := petalRose
 	if status == "needs input" {
@@ -115,6 +122,10 @@ func renderChat(v screen, hits *chatHitTargets) string {
 
 func renderChatWithArtifact(v screen, hits *chatHitTargets, artifact *artifactPane) string {
 	*hits = chatHitTargets{}
+	surface := petalSurface
+	if v.limitedColor {
+		surface = v.background
+	}
 	w, h := v.Width, v.Height
 	if w < 1 || h < 1 {
 		return ""
@@ -147,7 +158,7 @@ func renderChatWithArtifact(v screen, hits *chatHitTargets, artifact *artifactPa
 	}
 	var rows []string
 	if header > 0 {
-		rows = append(rows, petalMasthead(w, v.Frame, "session", state, v.Busy, v.background))
+		rows = append(rows, petalMasthead(w, v.Frame, "session", state, v.Busy, v.background, v.limitedColor))
 	}
 	if h >= 8 {
 		context := route
@@ -172,7 +183,7 @@ func renderChatWithArtifact(v screen, hits *chatHitTargets, artifact *artifactPa
 			if len(rows)-header >= min(4, h-header-footer-1) {
 				break
 			}
-			rows = append(rows, richBand(" "+line, w, petalRose, petalSurface, true))
+			rows = append(rows, richBand(" "+line, w, petalRose, surface, true))
 		}
 		header = len(rows)
 	}
@@ -272,7 +283,7 @@ func renderChatWithArtifact(v screen, hits *chatHitTargets, artifact *artifactPa
 		}
 	}
 	if paddedInput {
-		rows = append(rows, richBand("", w, petalText, petalSurface, false))
+		rows = append(rows, richBand("", w, petalText, surface, false))
 	}
 	buttonRow := inputHeight / 2
 	activeButton := strings.TrimSpace(hits.actionInput) != ""
@@ -294,19 +305,19 @@ func renderChatWithArtifact(v screen, hits *chatHitTargets, artifact *artifactPa
 		if i == 0 {
 			prefix = "  › "
 		}
-		button := richBand("", aw, petalText, petalSurface, false)
+		button := richBand("", aw, petalText, surface, false)
 		if aw > 0 && i == buttonRow {
-			fg, bg := petalMuted, petalSurface
+			fg, bg := petalMuted, surface
 			if activeButton {
 				fg, bg = petalRose, selectionBand
 			}
 			pad := (aw - 2 - ansi.StringWidth(actionLabel)) / 2
-			button = richBand(strings.Repeat(" ", pad)+actionLabel, aw-2, fg, bg, activeButton) + richBand("", 2, petalText, petalSurface, false)
+			button = richBand(strings.Repeat(" ", pad)+actionLabel, aw-2, fg, bg, activeButton) + richBand("", 2, petalText, surface, false)
 		}
-		rows = append(rows, richBand(prefix+line, w-aw, petalText, petalSurface, false)+button)
+		rows = append(rows, richBand(prefix+line, w-aw, petalText, surface, false)+button)
 	}
 	if paddedInput {
-		rows = append(rows, richBand("", w, petalText, petalSurface, false), richBand("", w, petalText, v.background, false))
+		rows = append(rows, richBand("", w, petalText, surface, false), richBand("", w, petalText, v.background, false))
 	}
 	if h >= 8 {
 		hint := " " + chatHelp(v) + " "

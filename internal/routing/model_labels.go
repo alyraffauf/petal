@@ -40,7 +40,7 @@ func fallbackModelLabel(id string) string {
 	case "claude/default":
 		return "Claude default"
 	case "antigravity/default":
-		return "Antigravity default"
+		return "Antigravity"
 	case "opencode/default":
 		return "OpenCode default"
 	case "codex/default":
@@ -125,15 +125,21 @@ func (c Config) ResolveDefaults(parent context.Context, cwd string) {
 		if c.PinnedAccount != "" && c.PinnedAccount != name || !a.discoveredDefault {
 			continue
 		}
-		cli := providerCLI(a.Provider, a.Env)
+		nativeACP := a.Provider == "opencode" || a.Provider == "antigravity"
+		var cli string
+		if nativeACP {
+			cli = a.Models[a.Provider+"/default"][0]
+		} else {
+			cli = providerCLI(a.Provider, a.Env)
+		}
 		if cli == "" {
 			delete(a.ModelLabels, a.Provider+"/default")
 			continue
 		}
 		probes = append(probes, func() {
 			r := result{account: name}
-			if a.Provider == "opencode" {
-				r.label = a.openCodeDefaultLabel(ctx, cli, cwd)
+			if nativeACP {
+				r.label = a.acpDefaultLabel(ctx, cli, cwd)
 			} else {
 				r.model = a.defaultModelID(ctx, cli, cwd)
 			}
