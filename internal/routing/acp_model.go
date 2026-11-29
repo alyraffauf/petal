@@ -58,6 +58,21 @@ func (a Account) acpDefaultLabel(ctx context.Context, cli, cwd string) string {
 	if json.Unmarshal(raw, &session) != nil {
 		return ""
 	}
+	selectedModelLabel := func() string {
+		for _, model := range session.Models.AvailableModels {
+			if model.ModelID == session.Models.CurrentModelID {
+				return model.Name
+			}
+		}
+		return ""
+	}
+	// Antigravity's model config option names the family. Its selected
+	// model ID also identifies the reasoning level.
+	if a.Provider == "antigravity" {
+		if label := selectedModelLabel(); label != "" {
+			return label
+		}
+	}
 	for _, option := range session.ConfigOptions {
 		if option.Category != "model" && option.ID != "model" || option.CurrentValue == "" {
 			continue
@@ -73,10 +88,6 @@ func (a Account) acpDefaultLabel(ctx context.Context, cli, cwd string) string {
 			}
 		}
 	}
-	for _, model := range session.Models.AvailableModels {
-		if model.ModelID == session.Models.CurrentModelID {
-			return model.Name
-		}
-	}
-	return ""
+
+	return selectedModelLabel()
 }
