@@ -115,8 +115,7 @@ func claudeLabels(env map[string]string) map[string]string {
 // in place of the account's "/default" route. Sessions still run on "/default",
 // so the provider applies each workspace's own settings.
 func (c Config) ResolveDefaults(parent context.Context, cwd string) {
-	ctx, cancel := context.WithTimeout(parent, 2*time.Second)
-	defer cancel()
+	started := time.Now()
 	type result struct{ account, model, label string }
 	results := make([]result, 0, len(c.Accounts))
 	var mu sync.Mutex
@@ -137,6 +136,13 @@ func (c Config) ResolveDefaults(parent context.Context, cwd string) {
 			continue
 		}
 		probes = append(probes, func() {
+			timeout := 2 * time.Second
+			if a.Provider == "antigravity" {
+				// The ACP server opens the workspace before reporting its model.
+				timeout = 8 * time.Second
+			}
+			ctx, cancel := context.WithDeadline(parent, started.Add(timeout))
+			defer cancel()
 			r := result{account: name}
 			if nativeACP {
 				r.label = a.acpDefaultLabel(ctx, cli, cwd)
