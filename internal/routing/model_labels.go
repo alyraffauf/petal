@@ -39,6 +39,8 @@ func fallbackModelLabel(id string) string {
 	switch id {
 	case "claude/default":
 		return "Claude default"
+	case "antigravity/default":
+		return "Antigravity default"
 	case "opencode/default":
 		return "OpenCode default"
 	case "codex/default":
