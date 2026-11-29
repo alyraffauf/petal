@@ -197,6 +197,9 @@ func (m *terminal) publishV2Transcript(checkpoint bool) {
 	m.Messages = messages
 	m.transcriptRevision++
 	if !busy || checkpoint {
+		if !busy {
+			m.refreshArtifact(messages[:conversation.archiveRows+conversation.shown])
+		}
 		conversation.dirty = false
 		if m.h != nil && m.h.daemon == nil && m.h.record.ID != "" && m.Cwd != "" {
 			if err := sessions.SaveTranscript(m.Cwd, m.h.record.ID, sessions.ProjectTranscript(conversation.transcript, true), true); err != nil {

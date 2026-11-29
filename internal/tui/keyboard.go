@@ -13,6 +13,34 @@ func (m *terminal) handleKey(t tea.KeyPressMsg) tea.Cmd {
 	if m.forking && !key.Matches(t, quitPetal) {
 		return nil
 	}
+	if m.artifactAvailable() {
+		a := &m.artifact
+		switch t.String() {
+		case "f7":
+			a.hidden = false
+			a.focused = !a.focused
+			return nil
+		case "esc":
+			if !a.hidden && (a.focused || (!m.Busy && m.editor.Value() == "")) {
+				a.focused = false
+				a.hidden = true
+				return nil
+			}
+		}
+		if a.focused && !key.Matches(t, quitPetal) {
+			switch t.String() {
+			case "up":
+				a.viewport.ScrollUp(1)
+			case "down":
+				a.viewport.ScrollDown(1)
+			case "pgup":
+				a.viewport.PageUp()
+			case "pgdown":
+				a.viewport.PageDown()
+			}
+			return nil
+		}
+	}
 	if m.reading {
 		step := max(1, readerBodyHeight(m.Height)-1)
 		switch {

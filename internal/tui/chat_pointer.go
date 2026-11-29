@@ -17,6 +17,7 @@ const (
 )
 
 type chatHitTargets struct {
+	artifact        image.Rectangle
 	cursor          *tea.Cursor
 	commands        image.Rectangle
 	firstCommand    int
@@ -81,4 +82,8 @@ func (m *terminal) currentSubmitAction() chatAction {
 		return chatSteer
 	}
 	return chatFollowUp
+}
+
+func (m *terminal) overArtifact(x, y int) bool {
+	return m.artifactAvailable() && !m.artifact.hidden && image.Pt(x, y).In(m.chatHits.artifact)
 }

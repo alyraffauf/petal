@@ -146,3 +146,5 @@ Session queries live in `internal/sessions/queries.sql`.
 1. Add the schema change as a versioned Goose migration in `internal/sessions/migrations/`. Keep version 2 reserved for databases that the earlier importer created.
 2. At the repository root, run `nix shell --inputs-from . nixpkgs#sqlc -c sqlc generate`.
 3. Commit the generated Go files.
+
+Run `scripts/record-demo --artifact /tmp/petal-proof` to record the Markdown artifact scene. It writes `markdown-artifact.gif` showing the chat, the agent opening its draft, and the user hiding and reopening it, narrowing the terminal, switching views, and widening it again.

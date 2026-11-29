@@ -70,6 +70,7 @@ func nextFrame() tea.Cmd {
 }
 
 type terminal struct {
+	artifact              artifactPane
 	urls                  []*urlRequest
 	showURL               bool
 	urlOffset             int
@@ -423,6 +424,8 @@ func (m *terminal) View() tea.View {
 	var view tea.View
 	if m.reading {
 		view = tea.NewView(m.renderReader(v))
+	} else if m.artifactAvailable() && !m.artifact.hidden {
+		view = m.artifactView(v)
 	} else {
 		// Chat already produces the complete styled terminal frame.
 		view = tea.NewView(renderChat(v, &m.chatHits))
@@ -1052,6 +1055,7 @@ func (m *terminal) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if t.err != nil {
 			m.Messages = append(m.Messages, entry{"system", terminalError(t.err)})
 		}
+		m.refreshArtifact(m.Messages[m.turnStart:])
 		m.indexMessages(m.agents.completedEntries(slices.Clip(m.Messages[m.turnStart:])), false)
 		cmd = tea.Batch(cmd, m.deliver())
 	case acp.SessionUsageUpdate:
@@ -1134,8 +1138,24 @@ func (m *terminal) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.recordOutput(t)
 		cmd = tea.Batch(upload, m.listen)
 	case tea.MouseClickMsg:
+		if m.artifactAvailable() && !m.artifact.hidden {
+			if m.overArtifact(t.X, t.Y) {
+				m.artifact.focused = true
+				break
+			}
+			m.artifact.focused = false
+		}
 		cmd = m.handleChatClick(t)
 	case tea.MouseWheelMsg:
+		if m.overArtifact(t.X, t.Y) {
+			switch t.Button {
+			case tea.MouseWheelUp:
+				m.artifact.viewport.ScrollUp(3)
+			case tea.MouseWheelDown:
+				m.artifact.viewport.ScrollDown(3)
+			}
+			break
+		}
 		target := &m.chatBacklog
 		if m.reading {
 			target = &m.readerBacklog
@@ -1147,7 +1167,7 @@ func (m *terminal) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			target.move(3)
 		}
 	case tea.PasteMsg:
-		if !m.reading && m.connection != connectionFailed {
+		if !(m.artifactAvailable() && m.artifact.focused) && !m.reading && m.connection != connectionFailed {
 			cmd = m.paste(t.Content)
 		}
 	case tea.KeyPressMsg:

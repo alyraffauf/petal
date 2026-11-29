@@ -274,7 +274,7 @@ func (endpoint server) serve(lifetime context.Context, conn net.Conn, tools Tool
 			response.Result = map[string]any{
 				"protocolVersion": params.ProtocolVersion,
 				"capabilities":    map[string]any{"tools": struct{}{}},
-				"instructions":    "Search this chat and its children, including before compaction. For exact quotes or code, open the original and cite its reference. Children start with fresh context in your working directory. Finish your turn when ready; Petal wakes you when a child finishes.",
+				"instructions":    "Search this chat and its children, including before compaction. For exact quotes or code, open the original and cite its reference. Children start with fresh context in your working directory. Finish your turn when ready; Petal wakes you when a child finishes. To display a Markdown document beside terminal chat, write a workspace .md file and end your reply with a separate line: Artifact: relative/path.md",
 				"serverInfo":      map[string]string{"name": routing.AgentMCPServerName, "version": "1.0.0"},
 			}
 		case req.Method == "ping":

@@ -66,6 +66,8 @@ func (c *markdownCache) renderLines(source string, width int) []string {
 		accent := roseHex
 		style := styles.DarkStyleConfig
 		zero := uint(0)
+		style.H1.Prefix = ""
+		style.H1.Suffix = ""
 		style.H2.Prefix = ""
 		style.H3.Prefix = ""
 		style.H4.Prefix = ""
