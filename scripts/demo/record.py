@@ -256,7 +256,10 @@ def record_artifact(session):
     session.tmux("resize-window", "-x", str(COLUMNS), "-y", str(ROWS))
     session.wait_for("Tag the release")
     session.wait_for("Here is the draft")
-    session.record(0.5)
+    session.type("Shorten the rollout section")
+    session.press("Enter")
+    session.wait_for("Ship after CI passes.")
+    session.record(1.5)
 
 
 
