@@ -208,6 +208,8 @@ func (m *terminal) openSettingPicker(menu settingMenu, current string) {
 		return
 	}
 	picker := newPicker(m.Cwd, m.cfg)
+	picker.monochrome = m.monochrome
+	picker.limitedColor = m.limitedColor
 	picker.setting = &menu
 	picker.embedded = true
 	picker.models = nil
