@@ -228,16 +228,61 @@ def record_commands(session):
     session.keep_still("commands")
 
 
+def record_artifact(session):
+    session.wait_for("control center")
+    session.press("C-n")
+    session.wait_for("ready")
+    session.frames.clear()
+    session.started = time.monotonic()
+    session.record(1.6)
+    session.type("Draft a release plan")
+    session.press("Enter")
+    session.wait_for("Tag the release")
+    session.record(2.0)
+    session.press("Escape", 1.7)
+    if "Tag the release" in session.screen():
+        raise RuntimeError("artifact stayed visible after Escape")
+    session.press("F7")
+    session.wait_for("Tag the release")
+    session.record(1.0)
+    session.tmux("resize-window", "-x", "70", "-y", str(ROWS))
+    session.wait_for("Tag the release")
+    session.record(1.5)
+    if "Here is the draft" in session.screen() or "Send" not in session.screen():
+        raise RuntimeError("expected the narrow document above the shared composer")
+    session.press("F7")
+    session.wait_for("Here is the draft")
+    session.record(1.5)
+    session.tmux("resize-window", "-x", str(COLUMNS), "-y", str(ROWS))
+    session.wait_for("Tag the release")
+    session.wait_for("Here is the draft")
+    session.type("Shorten the rollout section")
+    session.press("Enter")
+    session.wait_for("Ship after CI passes.")
+    session.record(1.5)
+
+
+
 def main():
     petal, output = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
-    for project in (PROJECT, OTHER_PROJECT):
-        project.mkdir(exist_ok=True)
-        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=project, check=True)
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
         config = write_config(root)
         isolated_path(root, petal)
         stills = {}
+        if "--artifact" in sys.argv[3:]:
+            project = root / "release"
+            project.mkdir()
+            session = Session(root, petal, config, root / "state", project)
+            try:
+                record_artifact(session)
+            finally:
+                session.close()
+            output.write_text(json.dumps({"columns": COLUMNS, "rows": ROWS, "frames": session.frames, "stills": {}, "animation": "markdown-artifact.gif"}))
+            return
+        for project in (PROJECT, OTHER_PROJECT):
+            project.mkdir(exist_ok=True)
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=project, check=True)
         for scene in (record_commands, record_workbench):
             state = root / f"state-{scene.__name__}"
             state.mkdir()

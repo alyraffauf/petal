@@ -12,6 +12,7 @@ import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 ROLE = os.environ["DEMO_ROLE"]
 CHILD_MODEL = os.environ.get("DEMO_CHILD_MODEL", "")
@@ -91,6 +92,7 @@ class PetalTools:
         return json.loads(result["content"][0]["text"])
 
 
+session_projects = {}
 petal_servers = {}
 petal_tools = {}
 child_ids = {}
@@ -142,7 +144,13 @@ def quote_original_output(session_id):
 
 
 def answer_as_parent(session_id, prompt, request_id):
-    if prompt == SEED_PROMPT:
+    if prompt == "Draft a release plan" or prompt == "Shorten the rollout section":
+        revised = prompt.startswith("Shorten")
+        rollout = "Ship after CI passes." if revised else "Run the full test suite, verify the package, then publish the release."
+        project = session_projects[session_id]
+        (project / "plan.md").write_text(f"# Release plan\n\n## Prepare\n\n- Update the changelog\n- Tag the release\n\n## Rollout\n\n{rollout}\n")
+        say(session_id, "I shortened the rollout." if revised else "Here is the draft.\n\nArtifact: plan.md")
+    elif prompt == SEED_PROMPT:
         say(session_id, "The launch post draft is in `posts/launch.md`.")
     elif "second opinion" in prompt:
         delegate_review(session_id)
@@ -174,6 +182,7 @@ def main():
         elif method == "session/new":
             session_count += 1
             session_id = f"{ROLE}-{os.getpid()}-{session_count}"
+            session_projects[session_id] = Path(params["cwd"])
             for server in params.get("mcpServers") or []:
                 if server.get("name") == "petal":
                     petal_servers[session_id] = server

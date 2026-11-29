@@ -94,3 +94,9 @@ When an adapter asks you to visit a URL, you can keep typing and sending prompts
 On the review screen, press **d** to decline the request. Press **Escape** to return to your draft and keep the request pending.
 
 Over SSH, a browser on your laptop needs a route to the loopback callback on the host that runs Petal. If the callback uses port 8765, for example, run `ssh -L 8765:127.0.0.1:8765 host` before you complete the sign-in.
+
+## Markdown artifacts
+
+Ask the agent to show a Markdown document beside chat. The agent writes the file in the workspace and ends its reply with a line such as `Artifact: docs/plan.md`. Petal reads the file again when a turn finishes, so a follow-up can revise the open draft. The pane accepts regular Markdown files up to 1 MiB.
+
+Scroll over the document with the mouse, or press F7 to focus it and use the arrow or page keys. Press F7 again to return to your draft. When the conversation area is narrow or short, F7 switches between chat and the full-width document. The session header and composer stay in place. Escape hides the focused document.

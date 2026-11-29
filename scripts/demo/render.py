@@ -125,7 +125,7 @@ def main():
     recording = json.loads(Path(sys.argv[1]).read_text())
     output = Path(sys.argv[2])
     columns, rows, fonts = recording["columns"], recording["rows"], Fonts()
-    write_gif(recording["frames"], columns, rows, fonts, output / "workbench.gif")
+    write_gif(recording["frames"], columns, rows, fonts, output / recording.get("animation", "workbench.gif"))
     for name, ansi in recording["stills"].items():
         draw_screen(ansi, columns, rows, fonts).save(output / f"{name}.png")
         print(output / f"{name}.png")

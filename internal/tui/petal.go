@@ -6,6 +6,7 @@ import (
 	"math"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/lucasb-eyer/go-colorful"
 )
@@ -109,6 +110,10 @@ func petal(v screen) string {
 }
 
 func renderChat(v screen, hits *chatHitTargets) string {
+	return renderChatWithArtifact(v, hits, nil)
+}
+
+func renderChatWithArtifact(v screen, hits *chatHitTargets, artifact *artifactPane) string {
 	*hits = chatHitTargets{}
 	w, h := v.Width, v.Height
 	if w < 1 || h < 1 {
@@ -171,8 +176,6 @@ func renderChat(v screen, hits *chatHitTargets) string {
 		}
 		header = len(rows)
 	}
-	gutter := roleGutter(w)
-	col := max(1, w-gutter-2)
 	menuHeight := min(5, len(v.commands), max(0, h-header-footer-1))
 	menuHeading := 0
 	if len(v.commands) > 1 && h-header-footer-menuHeight >= 3 && w >= 32 {
@@ -230,13 +233,35 @@ func renderChat(v screen, hits *chatHitTargets) string {
 	}
 	available := h - header - footer - menuHeight - menuHeading - menuGap - (inputHeight - 1)
 	gap := min(2, max(0, available-1), h/8)
-	body := transcript(v, col, available-gap)
-	previous := ""
-	for _, line := range body {
-		rows = append(rows, transcriptRow(line, line.Role != previous, w, gutter, v.background))
-		previous = line.Role
+	height := max(0, available-gap)
+	chatWidth := w
+	var document image.Rectangle
+	if artifact != nil && height > 0 {
+		layout := artifact.measureBody(w, height)
+		chatWidth = layout.chat.Dx()
+		document = layout.document
+		hits.artifact = document.Add(image.Pt(0, header))
 	}
-	for len(rows) < h-footer-menuHeight-menuHeading-menuGap-(inputHeight-1) {
+	if chatWidth > 0 {
+		gutter := roleGutter(chatWidth)
+		previous := ""
+		for _, line := range transcript(v, max(1, chatWidth-gutter-2), height) {
+			rows = append(rows, transcriptRow(line, line.Role != previous, chatWidth, gutter, v.background))
+			previous = line.Role
+		}
+		for len(rows) < header+height {
+			rows = append(rows, richBand("", chatWidth, petalText, v.background, false))
+		}
+	}
+	if !document.Empty() {
+		panel := artifact.render(document.Dx(), document.Dy(), v.background)
+		if chatWidth > 0 {
+			panel = lipgloss.JoinHorizontal(lipgloss.Top, strings.Join(rows[header:], "\n"), strings.Repeat(" ", document.Min.X-chatWidth), panel)
+		}
+		rows = append(rows[:header], strings.Split(panel, "\n")...)
+	}
+	// Keep the space above the composer clear across both panes.
+	for range gap {
 		rows = append(rows, richBand("", w, petalText, v.background, false))
 	}
 	hits.actionKind = action
@@ -285,6 +310,9 @@ func renderChat(v screen, hits *chatHitTargets) string {
 	}
 	if h >= 8 {
 		hint := " " + chatHelp(v) + " "
+		if artifact != nil && document.Empty() {
+			hint = " F7 document " + hint
+		}
 		if v.queued > 0 {
 			hint = fmt.Sprintf(" %d pending ", v.queued) + hint
 		}
