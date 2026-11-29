@@ -48,19 +48,23 @@ func (c *Config) discover() {
 		c.Accounts = map[string]Account{}
 	}
 	// An explicitly configured route owns its launch command.
-	if _, named := c.Accounts["opencode"]; !named {
+	for provider, binary := range map[string]string{"opencode": "opencode", "antigravity": "agy"} {
+		if _, named := c.Accounts[provider]; named {
+			continue
+		}
+		model := provider + "/default"
 		configured := false
 		for _, account := range c.Accounts {
-			if _, exists := account.Models["opencode/default"]; exists {
+			if _, exists := account.Models[model]; exists {
 				configured = true
 				break
 			}
 		}
-		if cli := executable("opencode"); cli != "" && !configured {
-			c.Accounts["opencode"] = Account{
-				Provider: "opencode", discoveredDefault: true,
+		if cli := executable(binary); cli != "" && !configured {
+			c.Accounts[provider] = Account{
+				Provider: provider, discoveredDefault: provider == "opencode",
 				ModelLabels: map[string]string{},
-				Models:      map[string][]string{"opencode/default": {cli, "acp"}},
+				Models:      map[string][]string{model: {cli, "acp"}},
 			}
 		}
 	}
