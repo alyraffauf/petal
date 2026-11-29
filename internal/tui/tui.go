@@ -37,6 +37,7 @@ const (
 )
 
 type screen struct {
+	limitedColor                bool
 	transcriptRevision          uint64
 	images                      map[string]inlinePreview
 	question                    *permission
@@ -79,7 +80,6 @@ type terminal struct {
 	streamPreview         string
 	inputTTY              *os.File
 	clipboard             clipboardRead
-	limitedColor          bool
 	imageBase             int
 	monochrome            bool
 	agents                agentBrowser
@@ -610,6 +610,7 @@ func (m *terminal) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.limitedColor = profile.Profile < colorprofile.TrueColor
 		if m.launch != nil {
 			m.launch.monochrome = m.monochrome
+			m.launch.limitedColor = m.limitedColor
 		}
 	}
 	if k, ok := msg.(tea.KeyPressMsg); ok && k.String() == "ctrl+n" {

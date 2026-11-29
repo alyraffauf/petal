@@ -20,7 +20,7 @@ Petal does not replace the Claude Code or Codex CLI. Each model runs in its vend
 2. Run `nix profile add github:alyraffauf/petal`. From a checkout, run `nix profile add .` instead. The package includes both ACP adapters.
 3. Run `petal` in your project directory. Select **new session**, choose a model, and send a prompt.
 
-For OpenCode, install and sign in to `opencode`, then select its model by display name in Petal. For Antigravity, install and sign in to `agy`, then select **Antigravity default**. For other harnesses, [configure an ACP stdio command](docs/configuration.md#run-a-custom-acp-server).
+For OpenCode, install and sign in to `opencode`, then select its model by display name in Petal. For Antigravity, install and sign in to `agy`, then select its model by display name. For other harnesses, [configure an ACP stdio command](docs/configuration.md#run-a-custom-acp-server).
 
 Petal discovers the default profiles. If you have separate work and personal logins, [configure your subscriptions](docs/configuration.md#route-across-subscriptions).
 

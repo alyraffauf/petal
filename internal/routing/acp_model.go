@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-func (a Account) openCodeDefaultLabel(ctx context.Context, cli, cwd string) string {
+func (a Account) acpDefaultLabel(ctx context.Context, cli, cwd string) string {
 	directory, err := filepath.Abs(cwd)
 	if err != nil {
 		return ""

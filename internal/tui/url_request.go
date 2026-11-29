@@ -83,7 +83,7 @@ func (m *terminal) urlKey(k tea.KeyPressMsg) bool {
 func (m *terminal) urlView() tea.View {
 	w, h := max(1, m.Width), max(1, m.Height)
 	q := m.urls[0]
-	rows := []string{petalMasthead(w, 0, "external sign-in", "", false, m.background)}
+	rows := []string{petalMasthead(w, 0, "external sign-in", "", false, m.background, m.limitedColor)}
 	wrap := func(text string) []string {
 		return strings.Split(ansi.Hardwrap(text, max(1, w-4), true), "\n")
 	}

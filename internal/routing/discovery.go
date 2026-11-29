@@ -62,7 +62,7 @@ func (c *Config) discover() {
 		}
 		if cli := executable(binary); cli != "" && !configured {
 			c.Accounts[provider] = Account{
-				Provider: provider, discoveredDefault: provider == "opencode",
+				Provider: provider, discoveredDefault: true,
 				ModelLabels: map[string]string{},
 				Models:      map[string][]string{model: {cli, "acp"}},
 			}

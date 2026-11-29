@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // frame reserves the same outer margin for chat and navigation. The child
@@ -16,6 +17,12 @@ type frame struct {
 
 func (f *frame) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch event := msg.(type) {
+	case tea.ColorProfileMsg:
+		if event.Profile == colorprofile.ANSI || event.Profile == colorprofile.ANSI256 {
+			var cmd tea.Cmd
+			f.Model, cmd = f.Model.Update(msg)
+			return f, tea.Batch(cmd, tea.RequestCapability("RGB"), tea.RequestCapability("Tc"))
+		}
 	case tea.WindowSizeMsg:
 		f.width = event.Width
 		f.left, f.top = 0, 0
