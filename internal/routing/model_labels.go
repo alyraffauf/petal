@@ -132,7 +132,7 @@ func (c Config) ResolveDefaults(parent context.Context, cwd string) {
 			cli = providerCLI(a.Provider, a.Env)
 		}
 		if cli == "" {
-			delete(a.ModelLabels, a.Provider+"/default")
+			results = append(results, result{account: name})
 			continue
 		}
 		probes = append(probes, func() {
@@ -145,7 +145,7 @@ func (c Config) ResolveDefaults(parent context.Context, cwd string) {
 			defer cancel()
 			r := result{account: name}
 			if nativeACP {
-				r.label = a.acpDefaultLabel(ctx, cli, cwd)
+				r.model, r.label = a.acpDefaultModel(ctx, cli, cwd)
 			} else {
 				r.model = a.defaultModelID(ctx, cli, cwd)
 			}
@@ -158,9 +158,11 @@ func (c Config) ResolveDefaults(parent context.Context, cwd string) {
 	for _, r := range results {
 		a := c.Accounts[r.account]
 		id := a.Provider + "/default"
+		a.DefaultRoute = a.routeFor(r.model)
 		if r.model != "" {
-			a.DefaultRoute = a.routeFor(r.model)
-			r.label = a.ModelLabels[r.model]
+			if label := a.ModelLabels[r.model]; label != "" {
+				r.label = label
+			}
 			if a.DefaultRoute != "" {
 				r.label = a.ModelLabels[a.DefaultRoute]
 			}

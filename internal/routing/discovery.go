@@ -61,11 +61,15 @@ func (c *Config) discover() {
 			}
 		}
 		if cli := executable(binary); cli != "" && !configured {
-			c.Accounts[provider] = Account{
+			a := Account{
 				Provider: provider, discoveredDefault: true,
 				ModelLabels: map[string]string{},
 				Models:      map[string][]string{model: {cli, "acp"}},
 			}
+			if provider == "antigravity" {
+				a.discoverAntigravityModels(cli)
+			}
+			c.Accounts[provider] = a
 		}
 	}
 	for _, provider := range []string{"claude", "codex"} {
@@ -112,6 +116,27 @@ func (c *Config) discover() {
 		if missingBridge {
 			c.Hints = append(c.Hints, provider+" installed; ACP bridge missing")
 		}
+	}
+}
+
+func (a *Account) discoverAntigravityModels(cli string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	cmd := a.Command(ctx, []string{cli, "models"})
+	cmd.WaitDelay = time.Second
+	data, err := cmd.Output()
+	if err != nil {
+		return
+	}
+	a.SelectModel = map[string]bool{}
+	for line := range strings.Lines(string(data)) {
+		id, label, ok := strings.Cut(strings.TrimSpace(line), "\t")
+		if !ok || id == "" || label == "" || len(a.Models[id]) > 0 {
+			continue
+		}
+		a.Models[id] = a.Models["antigravity/default"]
+		a.ModelLabels[id] = label
+		a.SelectModel[id] = true
 	}
 }
 
