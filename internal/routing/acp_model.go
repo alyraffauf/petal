@@ -7,16 +7,16 @@ import (
 	"path/filepath"
 )
 
-func (a Account) acpDefaultLabel(ctx context.Context, cli, cwd string) string {
+func (a Account) acpDefaultModel(ctx context.Context, cli, cwd string) (id, label string) {
 	directory, err := filepath.Abs(cwd)
 	if err != nil {
-		return ""
+		return "", ""
 	}
 	cmd := a.Command(ctx, []string{cli, "acp"})
 	cmd.Dir = directory
 	in, out, cleanup, err := startQuotaProcess(ctx, cmd)
 	if err != nil {
-		return ""
+		return "", ""
 	}
 	defer cleanup()
 	scan := bufio.NewScanner(out)
@@ -38,7 +38,7 @@ func (a Account) acpDefaultLabel(ctx context.Context, cli, cwd string) string {
 		return nil
 	}
 	if request(1, "initialize", map[string]any{"protocolVersion": 1, "clientCapabilities": struct{}{}}) == nil {
-		return ""
+		return "", ""
 	}
 	raw := request(2, "session/new", map[string]any{"cwd": directory, "mcpServers": []string{}})
 	type choice struct{ Value, Name string }
@@ -56,7 +56,7 @@ func (a Account) acpDefaultLabel(ctx context.Context, cli, cwd string) string {
 		}
 	}
 	if json.Unmarshal(raw, &session) != nil {
-		return ""
+		return "", ""
 	}
 	selectedModelLabel := func() string {
 		for _, model := range session.Models.AvailableModels {
@@ -70,7 +70,7 @@ func (a Account) acpDefaultLabel(ctx context.Context, cli, cwd string) string {
 	// model ID also identifies the reasoning level.
 	if a.Provider == "antigravity" {
 		if label := selectedModelLabel(); label != "" {
-			return label
+			return session.Models.CurrentModelID, label
 		}
 	}
 	for _, option := range session.ConfigOptions {
@@ -79,15 +79,15 @@ func (a Account) acpDefaultLabel(ctx context.Context, cli, cwd string) string {
 		}
 		for _, item := range option.Options {
 			if item.Value == option.CurrentValue {
-				return item.Name
+				return "", item.Name
 			}
 			for _, value := range item.Options {
 				if value.Value == option.CurrentValue {
-					return value.Name
+					return "", value.Name
 				}
 			}
 		}
 	}
 
-	return selectedModelLabel()
+	return "", selectedModelLabel()
 }

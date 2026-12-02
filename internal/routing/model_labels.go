@@ -145,7 +145,7 @@ func (c Config) ResolveDefaults(parent context.Context, cwd string) {
 			defer cancel()
 			r := result{account: name}
 			if nativeACP {
-				r.label = a.acpDefaultLabel(ctx, cli, cwd)
+				r.model, r.label = a.acpDefaultModel(ctx, cli, cwd)
 			} else {
 				r.model = a.defaultModelID(ctx, cli, cwd)
 			}
@@ -160,7 +160,9 @@ func (c Config) ResolveDefaults(parent context.Context, cwd string) {
 		id := a.Provider + "/default"
 		if r.model != "" {
 			a.DefaultRoute = a.routeFor(r.model)
-			r.label = a.ModelLabels[r.model]
+			if label := a.ModelLabels[r.model]; label != "" {
+				r.label = label
+			}
 			if a.DefaultRoute != "" {
 				r.label = a.ModelLabels[a.DefaultRoute]
 			}
