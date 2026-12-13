@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -331,6 +332,55 @@ func fixtureAccount(t *testing.T, env map[string]string) routing.Account {
 	return routing.Account{
 		Models: map[string][]string{"m": {exe, "-test.run=^TestAccountAdapter$"}},
 		Env:    env,
+	}
+}
+
+func TestTerminalAuthMetadataUsesAccountCommand(t *testing.T) {
+	account := fixtureAccount(t, map[string]string{
+		"CLAUDE_CODE_EXECUTABLE": "/work/cli",
+		"PETAL_NEGOTIATE_CAPABILITIES": `{"protocolVersion":1,"agentCapabilities":{},"authMethods":[{
+			"type":"terminal","id":"login","name":"Login","args":["--cli","auth","login"],
+			"_meta":{"terminal-auth":{"command":"node","args":["adapter.js","--cli","auth","login"],"label":"Login"}}
+		}]}`,
+	})
+	cfg := routing.Config{Model: "m", ConfigPath: "/work/my config.toml", Accounts: map[string]routing.Account{"work": account}}
+	client, ctx := connectTestEditor(t, cfg, nil)
+	hello, err := acp.SendRequest[acp.InitializeResponse](client, ctx, "initialize", Object{
+		"protocolVersion":    json.RawMessage("1"),
+		"clientCapabilities": json.RawMessage(`{"auth":{"terminal":true},"_meta":{"terminal-auth":true}}`),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hello.AuthMethods) != 1 || hello.AuthMethods[0].Terminal == nil {
+		t.Fatalf("expected a terminal method, got %v", hello.AuthMethods)
+	}
+	method := hello.AuthMethods[0].Terminal
+	if len(method.Args) != 1 || !strings.HasPrefix(method.Args[0], "--terminal-auth=") {
+		t.Fatalf("terminal args: %q", method.Args)
+	}
+	var login struct {
+		Command, Label string
+		Args           []string
+	}
+	if err := json.Unmarshal(method.Meta["terminal-auth"], &login); err != nil {
+		t.Fatal(err)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantArgs := []string{"acp", "--config", cfg.ConfigPath, method.Args[0]}
+	if login.Command != exe || login.Label != "Login" || !slices.Equal(login.Args, wantArgs) {
+		t.Fatalf("terminal metadata bypasses Petal: %+v", login)
+	}
+	cmd, err := LoginCommand(ctx, cfg, strings.TrimPrefix(method.Args[0], "--terminal-auth="))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantCommand := slices.Concat(account.Models["m"], []string{"--cli", "auth", "login"})
+	if !slices.Equal(cmd.Args, wantCommand) || !slices.Contains(cmd.Env, "CLAUDE_CODE_EXECUTABLE=/work/cli") {
+		t.Fatalf("wrong account command: %q", cmd.Args)
 	}
 }
 

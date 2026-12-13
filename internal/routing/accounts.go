@@ -102,6 +102,7 @@ type Config struct {
 	Accounts              map[string]Account
 	Tiers                 map[string]map[string]float64
 	MCPServers            []MCPServer `toml:"mcp_servers" json:"mcp_servers"`
+	ConfigPath            string      `toml:"-" json:"-"`
 	Model, PinnedAccount  string      `toml:"-" json:"-"`
 	Hints                 []string    `toml:"-" json:"-"`
 }
@@ -109,14 +110,17 @@ type Config struct {
 func Load(path, model, accountName string) (Config, error) {
 	c := Config{Model: model, PinnedAccount: accountName, Delegation: true}
 	optional := path == ""
+	var err error
 	if optional {
-		defaultPath, err := paths.XDG("CONFIG", "config.toml")
-		if err != nil {
-			return c, err
-		}
-		path = defaultPath
+		path, err = paths.XDG("CONFIG", "config.toml")
+	} else {
+		// An editor can launch terminal authentication in a different directory.
+		c.ConfigPath, err = filepath.Abs(path)
 	}
-	err := c.readSettings(path)
+	if err != nil {
+		return c, err
+	}
+	err = c.readSettings(path)
 	if err != nil && !(optional && errors.Is(err, os.ErrNotExist)) {
 		return c, fmt.Errorf("%s: %w", path, err)
 	}

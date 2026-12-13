@@ -5,12 +5,27 @@
     ...
   }: let
     claudeAdapter = pkgs.claude-agent-acp.overrideAttrs (old: {
-      # Use the CLI discovered at runtime. Version 0.100.0 predates the
-      # replay_complete boundary in the ACP v2 draft.
-      postInstall = pkgs.lib.optionalString (old.version == "0.100.0") ''
-        substituteInPlace "$out/lib/node_modules/@agentclientprotocol/claude-agent-acp/dist/v2/agent.js" \
-          --replace-fail 'const result = await restore();' 'const result = await restore();
-            await this.send({ sessionId, update: { sessionUpdate: "replay_complete" } });'
+      # Use the CLI discovered at runtime instead of nixpkgs's claude-code or
+      # the platform-specific binary vendored by claude-agent-sdk. Version
+      # 0.100.0 predates the replay_complete boundary in the ACP v2 draft.
+      postInstall =
+        ''
+          rm -rf "$out/lib/node_modules/@agentclientprotocol/claude-agent-acp/node_modules/@anthropic-ai/claude-agent-sdk-"*
+        ''
+        + pkgs.lib.optionalString (old.version == "0.100.0") ''
+          substituteInPlace "$out/lib/node_modules/@agentclientprotocol/claude-agent-acp/dist/v2/agent.js" \
+            --replace-fail 'const result = await restore();' 'const result = await restore();
+              await this.send({ sessionId, update: { sessionUpdate: "replay_complete" } });'
+        '';
+    });
+
+    codexAdapter = pkgs.codex-acp.overrideAttrs (old: {
+      # Keep nixpkgs's Codex for the adapter's integration tests only.
+      # Darwin skips those tests, so it needs no build-time CLI either.
+      env = removeAttrs (old.env or {}) (pkgs.lib.optional (!(old.doCheck or false)) "CODEX_PATH");
+      postInstall = ''
+        rm -rf "$out/lib/node_modules/@agentclientprotocol/codex-acp/node_modules/@openai/codex"*
+        rm -f "$out/lib/node_modules/@agentclientprotocol/codex-acp/node_modules/.bin/codex"
       '';
     });
   in {
@@ -32,9 +47,9 @@
         ];
       };
       vendorHash = "sha256-lJ8+MVvmAgh8iuOA5LnXPXytCXbWJl1xvNVpFxWoTYM=";
-      # The Claude bridge uses the user's installed CLI, discovered at runtime.
+      # Both ACP bridges use the user's installed CLIs, discovered at runtime.
       ldflags = [
-        "-X petal/internal/routing.bundledCodex=${pkgs.lib.getExe pkgs.codex-acp}"
+        "-X petal/internal/routing.bundledCodex=${pkgs.lib.getExe codexAdapter}"
         "-X petal/internal/routing.bundledClaude=${pkgs.lib.getExe claudeAdapter}"
       ];
       env.CGO_ENABLED = "0";
