@@ -18,10 +18,31 @@ type terminalLogin struct {
 	Args    []string
 }
 
-func encodeTerminalAuthArgs(account, model string, args []string) json.RawMessage {
-	token, _ := json.Marshal(terminalLogin{Account: account, Model: model, Args: args})
-	wire, _ := json.Marshal([]string{"--terminal-auth=" + string(token)})
-	return wire
+func (p *proxy) setTerminalAuth(method Object, account string, args []string) {
+	token, _ := json.Marshal(terminalLogin{Account: account, Model: p.Model, Args: args})
+	flag := "--terminal-auth=" + string(token)
+	method["args"], _ = json.Marshal([]string{flag})
+
+	// Some editors run this command directly. Relaunch Petal so the adapter
+	// gets its account environment, including the discovered CLI path.
+	meta := method.member("_meta")
+	login := meta.member("terminal-auth")
+	if login == nil {
+		return
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		delete(meta, "terminal-auth")
+	} else {
+		commandArgs := []string{"acp"}
+		if p.ConfigPath != "" {
+			commandArgs = append(commandArgs, "--config", p.ConfigPath)
+		}
+		login["command"] = encoded(exe)
+		login["args"], _ = json.Marshal(append(commandArgs, flag))
+		meta["terminal-auth"], _ = json.Marshal(login)
+	}
+	method["_meta"], _ = json.Marshal(meta)
 }
 
 func LoginCommand(ctx context.Context, c routing.Config, token string) (*exec.Cmd, error) {

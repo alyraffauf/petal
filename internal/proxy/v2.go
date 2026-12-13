@@ -67,7 +67,7 @@ func (p *proxy) initializeV2(ctx context.Context, raw json.RawMessage, names []s
 				}
 				var args []string
 				_ = json.Unmarshal(method["args"], &args)
-				method["args"] = encodeTerminalAuthArgs(name, p.Model, args)
+				p.setTerminalAuth(method, name, args)
 			}
 			wire, _ := json.Marshal([]string{name, id})
 			method["methodId"] = encoded(string(wire))

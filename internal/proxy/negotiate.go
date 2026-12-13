@@ -214,7 +214,7 @@ func (p *proxy) initializeV1(ctx context.Context, raw json.RawMessage, names []s
 				if !req.ClientCapabilities.Auth.Terminal {
 					continue
 				}
-				m["args"] = encodeTerminalAuthArgs(name, p.Model, method.Terminal.Args)
+				p.setTerminalAuth(m, name, method.Terminal.Args)
 			}
 			_ = json.Unmarshal(m["name"], &label)
 			wire, _ := json.Marshal([]string{name, id})
