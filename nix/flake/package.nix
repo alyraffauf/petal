@@ -20,9 +20,9 @@
     });
 
     codexAdapter = pkgs.codex-acp.overrideAttrs (old: {
-      # Use the CLI discovered at runtime instead of wrapping nixpkgs's codex.
-      env = removeAttrs (old.env or {}) ["CODEX_PATH"];
-      doCheck = false;
+      # Keep nixpkgs's Codex for the adapter's integration tests only.
+      # Darwin skips those tests, so it needs no build-time CLI either.
+      env = removeAttrs (old.env or {}) (pkgs.lib.optional (!(old.doCheck or false)) "CODEX_PATH");
       postInstall = ''
         rm -rf "$out/lib/node_modules/@agentclientprotocol/codex-acp/node_modules/@openai/codex"*
         rm -f "$out/lib/node_modules/@agentclientprotocol/codex-acp/node_modules/.bin/codex"
